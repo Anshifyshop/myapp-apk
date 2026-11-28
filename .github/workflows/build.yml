@@ -40,6 +40,10 @@ jobs:
             cp -r "$(dirname "$I")"/. app/src/main/assets/; rm -rf upload site site.zip
           fi
           if [ -d upload ]; then mkdir -p app/src/main/assets; cat upload/p* | gunzip > app/src/main/assets/index.html; [ "$(stat -c %s app/src/main/assets/index.html)" = "$(cat upload/size.txt)" ] || { echo SIZE MISMATCH; exit 1; }; rm -rf upload; fi
+      - name: Show generated build files
+        run: |
+          echo "=== app/build.gradle ==="; cat app/build.gradle
+          echo "=== java/res files ==="; find app/src/main/java app/src/main/res -type f | sort
       - run: gradle assembleDebug --parallel --build-cache
       - name: Publish APK
         env:

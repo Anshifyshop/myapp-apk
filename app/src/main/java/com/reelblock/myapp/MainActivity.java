@@ -1,4 +1,4 @@
-package com.aio.myapp;
+package com.reelblock.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         sp.setScaleType(ImageView.ScaleType.CENTER);
         root.addView(sp, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        
         
         w.addJavascriptInterface(new Bridge(), "AnshifyApp");
         installCrash(root); w.setFocusable(true); w.requestFocus();
@@ -137,10 +137,10 @@ public class MainActivity extends Activity {
     }
 
     void hideSplash() {
-        long d = Math.max(0, 1000 - (SystemClock.uptimeMillis() - t0));
+        long d = Math.max(0, 0 - (SystemClock.uptimeMillis() - t0));
         sp.postDelayed(new Runnable() {
             public void run() {
-                sp.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() {
+                sp.animate().alpha(0f).setDuration(0).withEndAction(new Runnable() {
                     public void run() { sp.setVisibility(View.GONE); }
                 });
             }
@@ -336,9 +336,35 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keepAwake(final boolean on) { runOnUiThread(new Runnable() { public void run() { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
         @JavascriptInterface public void saveData(String name, String dataUrl) { saveDataUrl(name, dataUrl); }
         @JavascriptInterface public void retry() { runOnUiThread(new Runnable() { public void run() { if (lastUrl.length() > 0) w.loadUrl(lastUrl); else w.reload(); } }); }
+        @JavascriptInterface public String getScreenTime(int days) { return Blk.screenTime(MainActivity.this, days); }
+        @JavascriptInterface public String listApps() { return Blk.listApps(MainActivity.this); }
+        @JavascriptInterface public String permissionStatus() { return Blk.status(MainActivity.this); }
+        @JavascriptInterface public void setAppLimit(String pkg, int minutes) { Blk.setAppLimit(MainActivity.this, pkg, minutes); }
+        @JavascriptInterface public int getAppLimit(String pkg) { return Blk.appLimit(MainActivity.this, pkg); }
+        @JavascriptInterface public void setReelsMode(String pkg, int mode) { Blk.setMode(MainActivity.this, pkg, mode); }
+        @JavascriptInterface public int getReelsMode(String pkg) { return Blk.mode(MainActivity.this, pkg); }
+        @JavascriptInterface public void setShortLimit(int minutes) { Blk.setShortLimit(MainActivity.this, minutes); }
+        @JavascriptInterface public int getShortLimit() { return Blk.shortLimit(MainActivity.this); }
+        @JavascriptInterface public void openAccessibility() { runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) {} } }); }
+        @JavascriptInterface public void openUsageAccess() { runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (Exception e) {} } }); }
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 
+    void askSpecial() {
+        try {
+            android.content.SharedPreferences s = getSharedPreferences("blk_ask", 0);
+            if (!Blk.hasUsage(this) && s.getInt("u", 0) < 2) {
+                s.edit().putInt("u", s.getInt("u", 0) + 1).apply();
+                toast("Turn on usage access for this app");
+                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+            } else if (!Blk.accessibilityOn(this) && s.getInt("a", 0) < 2) {
+                s.edit().putInt("a", s.getInt("a", 0) + 1).apply();
+                toast("Turn on the accessibility service. If it says restricted: App info, menu, Allow restricted settings");
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            }
+        } catch (Exception e) {}
+    }
+
     @Override protected void onPause() { super.onPause(); w.onPause(); }
-    @Override protected void onResume() { super.onResume(); w.onResume(); }
+    @Override protected void onResume() { super.onResume(); w.onResume(); askSpecial(); }
 }

@@ -1,0 +1,3 @@
+<resources>
+    <string name="blk_desc">Notices which app is open so it can block Reels/Shorts and stop apps that reached your daily time limit. It only checks the app name and screen layout on your phone. Nothing you type or see is read, stored or sent anywhere.</string>
+</resources>
