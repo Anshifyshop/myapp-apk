@@ -1,9 +1,9 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'com.reelblock.myapp'
+    namespace 'com.notess.myapp'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.reelblock.myapp'
+        applicationId 'com.notess.myapp'
         minSdk 21
         targetSdk 34
         versionCode 1
