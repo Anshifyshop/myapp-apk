@@ -15,13 +15,12 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application android:label="ANSHIFY NOTES PDF" android:icon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme" android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
-            android:screenOrientation="unspecified"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
