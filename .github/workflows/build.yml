@@ -44,11 +44,11 @@ jobs:
         run: |
           echo "=== app/build.gradle ==="; cat app/build.gradle
           echo "=== java/res files ==="; find app/src/main/java app/src/main/res -type f | sort
-      - run: gradle assembleDebug --parallel --build-cache
+      - run: gradle assembleRelease --parallel --build-cache
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.run_number }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk app.apk
+          cp app/build/outputs/apk/release/app-release.apk app.apk
           gh release create "b$RUN" app.apk --title "APK $RUN" --notes "Auto-built APK"

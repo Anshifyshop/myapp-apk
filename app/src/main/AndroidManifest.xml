@@ -15,6 +15,7 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application android:label="ANSHIFY NOTES PDF" android:icon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme" android:hardwareAccelerated="true"
