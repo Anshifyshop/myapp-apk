@@ -1,4 +1,4 @@
-package com.example.myapp;
+package com.notess.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         sp.setScaleType(ImageView.ScaleType.CENTER);
         root.addView(sp, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-        
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         
         w.addJavascriptInterface(new Bridge(), "AnshifyApp");
         installCrash(root); w.setFocusable(true); w.requestFocus();
@@ -114,9 +114,9 @@ public class MainActivity extends Activity {
                 cb.invoke(o, true, false);
             }
         });
-        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.ACCESS_FINE_LOCATION","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO","android.permission.BLUETOOTH_CONNECT","android.permission.BLUETOOTH_SCAN","android.permission.READ_CONTACTS","android.permission.READ_CALENDAR","android.permission.READ_PHONE_STATE","android.permission.ACTIVITY_RECOGNITION","android.permission.BODY_SENSORS","android.permission.CALL_PHONE","android.permission.SEND_SMS","android.permission.READ_SMS","android.permission.WRITE_CONTACTS","android.permission.WRITE_CALENDAR"};
+        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.ACCESS_FINE_LOCATION","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
-        if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception e) {} }
+        
         w.loadUrl("file:///android_asset/index.html");
     }
 
@@ -137,10 +137,10 @@ public class MainActivity extends Activity {
     }
 
     void hideSplash() {
-        long d = Math.max(0, 1000 - (SystemClock.uptimeMillis() - t0));
+        long d = Math.max(0, 0 - (SystemClock.uptimeMillis() - t0));
         sp.postDelayed(new Runnable() {
             public void run() {
-                sp.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() {
+                sp.animate().alpha(0f).setDuration(0).withEndAction(new Runnable() {
                     public void run() { sp.setVisibility(View.GONE); }
                 });
             }
@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (w.canGoBack()) { w.goBack(); return; }
-        super.onBackPressed();
+        long now = SystemClock.uptimeMillis(); if (now - lastBack < 2000) super.onBackPressed(); else { lastBack = now; Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show(); }
     }
 
     void toast(final String m) { runOnUiThread(new Runnable() { public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_SHORT).show(); } }); }
@@ -336,35 +336,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keepAwake(final boolean on) { runOnUiThread(new Runnable() { public void run() { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
         @JavascriptInterface public void saveData(String name, String dataUrl) { saveDataUrl(name, dataUrl); }
         @JavascriptInterface public void retry() { runOnUiThread(new Runnable() { public void run() { if (lastUrl.length() > 0) w.loadUrl(lastUrl); else w.reload(); } }); }
-        @JavascriptInterface public String getScreenTime(int days) { return Blk.screenTime(MainActivity.this, days); }
-        @JavascriptInterface public String listApps() { return Blk.listApps(MainActivity.this); }
-        @JavascriptInterface public String permissionStatus() { return Blk.status(MainActivity.this); }
-        @JavascriptInterface public void setAppLimit(String pkg, int minutes) { Blk.setAppLimit(MainActivity.this, pkg, minutes); }
-        @JavascriptInterface public int getAppLimit(String pkg) { return Blk.appLimit(MainActivity.this, pkg); }
-        @JavascriptInterface public void setReelsMode(String pkg, int mode) { Blk.setMode(MainActivity.this, pkg, mode); }
-        @JavascriptInterface public int getReelsMode(String pkg) { return Blk.mode(MainActivity.this, pkg); }
-        @JavascriptInterface public void setShortLimit(int minutes) { Blk.setShortLimit(MainActivity.this, minutes); }
-        @JavascriptInterface public int getShortLimit() { return Blk.shortLimit(MainActivity.this); }
-        @JavascriptInterface public void openAccessibility() { runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception e) {} } }); }
-        @JavascriptInterface public void openUsageAccess() { runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (Exception e) {} } }); }
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 
-    void askSpecial() {
-        try {
-            android.content.SharedPreferences s = getSharedPreferences("blk_ask", 0);
-            if (!Blk.hasUsage(this) && s.getInt("u", 0) < 2) {
-                s.edit().putInt("u", s.getInt("u", 0) + 1).apply();
-                toast("Turn on usage access for this app");
-                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
-            } else if (!Blk.accessibilityOn(this) && s.getInt("a", 0) < 2) {
-                s.edit().putInt("a", s.getInt("a", 0) + 1).apply();
-                toast("Turn on the accessibility service. If it says restricted: App info, menu, Allow restricted settings");
-                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-            }
-        } catch (Exception e) {}
-    }
-
     @Override protected void onPause() { super.onPause(); w.onPause(); }
-    @Override protected void onResume() { super.onResume(); w.onResume(); askSpecial(); }
+    @Override protected void onResume() { super.onResume(); w.onResume();  }
 }
