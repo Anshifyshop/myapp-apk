@@ -34,12 +34,13 @@ jobs:
           if [ -d upload ] && [ -f upload/zip.txt ]; then
             mkdir -p app/src/main/assets site; cat upload/p* > site.zip
             [ "$(stat -c %s site.zip)" = "$(cat upload/size.txt)" ] || { echo SIZE MISMATCH; exit 1; }
+            cp site.zip "$RUNNER_TEMP/source.zip"
             unzip -q site.zip -d site
             I=$(find site -name index.html | awk '{print gsub("/","/"), $0}' | sort -n | head -1 | cut -d' ' -f2)
             [ -n "$I" ] || { echo "NO index.html IN ZIP"; exit 1; }
             cp -r "$(dirname "$I")"/. app/src/main/assets/; rm -rf upload site site.zip
           fi
-          if [ -d upload ]; then mkdir -p app/src/main/assets; cat upload/p* | gunzip > app/src/main/assets/index.html; [ "$(stat -c %s app/src/main/assets/index.html)" = "$(cat upload/size.txt)" ] || { echo SIZE MISMATCH; exit 1; }; rm -rf upload; fi
+          if [ -d upload ]; then mkdir -p app/src/main/assets; cat upload/p* | gunzip > app/src/main/assets/index.html; [ "$(stat -c %s app/src/main/assets/index.html)" = "$(cat upload/size.txt)" ] || { echo SIZE MISMATCH; exit 1; }; cp app/src/main/assets/index.html "$RUNNER_TEMP/source.html"; rm -rf upload; fi
       - name: Show generated build files
         run: |
           echo "=== app/build.gradle ==="; cat app/build.gradle
@@ -51,4 +52,5 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk app.apk
-          gh release create "b$RUN" app.apk --title "APK $RUN" --notes "Auto-built APK"
+          for f in source.html source.zip; do [ -f "$RUNNER_TEMP/$f" ] && cp "$RUNNER_TEMP/$f" "$f"; done
+          gh release create "b$RUN" app.apk $(ls source.html source.zip 2>/dev/null) --title "APK $RUN" --notes "Auto-built APK"

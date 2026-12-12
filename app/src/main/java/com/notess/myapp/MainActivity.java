@@ -58,6 +58,11 @@ public class MainActivity extends Activity {
     static final String POLY = "(function(){if(window.__anshN)return;window.__anshN=1;function N(t,o){o=o||{};try{AnshifyApp.notify(String(t),String(o.body||''))}catch(e){}}N.permission='granted';N.requestPermission=function(cb){if(cb)cb('granted');return Promise.resolve('granted')};window.Notification=N})();";
     static final String ERRJS = "(function(){if(window.__anshE)return;window.__anshE=1;function r(m){try{AnshifyApp.jsError(String(m).slice(0,600))}catch(e){}}window.addEventListener('error',function(e){r((e.message||'error')+' @ '+String(e.filename||'').split('/').pop()+':'+(e.lineno||0))});window.addEventListener('unhandledrejection',function(e){r('Promise: '+((e.reason&&e.reason.stack)||e.reason))});var ce=console.error;console.error=function(){try{r('console.error: '+[].slice.call(arguments).join(' '))}catch(x){}ce.apply(console,arguments)}})();";
     static final String HAPJS = "(function(){if(window.__anshH)return;window.__anshH=1;navigator.vibrate=function(p){try{AnshifyApp.vibratePattern(Array.isArray(p)?p.join(','):String(p))}catch(e){}return true};window.anshifyHaptic=function(t){try{AnshifyApp.haptic(String(t||'tap'))}catch(e){}};window.anshifyRumble=function(ms,s){try{AnshifyApp.rumble(ms||200,s==null?0.7:s)}catch(e){}};var g0=navigator.getGamepads&&navigator.getGamepads.bind(navigator);if(g0)navigator.getGamepads=function(){var a=g0();for(var i=0;i<a.length;i++){var p=a[i];if(p&&!p.vibrationActuator){try{p.vibrationActuator={playEffect:function(t,o){o=o||{};window.anshifyRumble(o.duration||200,o.strongMagnitude);return Promise.resolve('complete')},reset:function(){return Promise.resolve('complete')}}}catch(e){}}}return a}})();";
+    static final String TTSJS = "(function(){if(window.__anshTTS)return;window.__anshTTS=1;var seq=0,map={},cur=null;\nfunction U(t){this.text=t===undefined?'':String(t);this.lang='';this.rate=1;this.pitch=1;this.volume=1;this.voice=null;this._l={};this.onstart=this.onend=this.onerror=this.onboundary=this.onpause=this.onresume=this.onmark=null}\nU.prototype.addEventListener=function(n,f){(this._l[n]=this._l[n]||[]).push(f)};\nU.prototype.removeEventListener=function(n,f){var a=this._l[n]||[];var i=a.indexOf(f);if(i>=0)a.splice(i,1)};\nfunction fire(u,type,extra){var e={type:type,target:u,utterance:u,charIndex:0,elapsedTime:0,name:'',error:extra||''};try{if(typeof u['on'+type]==='function')u['on'+type](e)}catch(x){}var a=(u._l[type]||[]).slice();for(var i=0;i<a.length;i++){try{a[i].call(u,e)}catch(x){}}}\nvar V=[{voiceURI:'device-en-US',name:'Device voice (English US)',lang:'en-US',localService:true,default:true},{voiceURI:'device-en-IN',name:'Device voice (English India)',lang:'en-IN',localService:true,default:false},{voiceURI:'device-hi-IN',name:'Device voice (Hindi)',lang:'hi-IN',localService:true,default:false}];\nvar S={speaking:false,pending:false,paused:false,onvoiceschanged:null,\ngetVoices:function(){return V.slice()},\nspeak:function(u){var id='u'+(++seq);map[id]=u;u.__id=id;S.speaking=true;var lang=u.lang||(u.voice&&u.voice.lang)||'';try{AnshifyApp.ttsSpeak(id,u.text,lang,Number(u.rate)||1,Number(u.pitch)||1)}catch(e){delete map[id];S.speaking=false;fire(u,'error','synthesis-failed')}},\ncancel:function(){var m=map;map={};S.speaking=false;S.pending=false;try{AnshifyApp.ttsStop()}catch(e){}for(var k in m)fire(m[k],'end')},\npause:function(){},resume:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return true}};\nwindow.__anshTTSEvt=function(id,type,err){var u=map[id];if(!u)return;if(type==='end'||type==='error'){delete map[id];var any=false;for(var k in map){any=true;break}S.speaking=any}fire(u,type,err)};\ntry{Object.defineProperty(window,'speechSynthesis',{value:S,configurable:true,writable:true})}catch(e){window.speechSynthesis=S}\ntry{Object.defineProperty(window,'SpeechSynthesisUtterance',{value:U,configurable:true,writable:true})}catch(e){window.SpeechSynthesisUtterance=U}\ntry{if(S.onvoiceschanged)S.onvoiceschanged()}catch(e){}\n})();";
+    android.speech.tts.TextToSpeech tts;
+    boolean ttsReady = false;
+    Uri camUri;
+    PermissionRequest pendingPR;
     android.widget.TextView errBtn;
     java.util.ArrayList<String> jsErrs = new java.util.ArrayList<String>();
     static final String OFFLINE = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0;background:#10151c;color:#e9eef5;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center'><div style='padding:24px'><div style='font-size:56px'>&#128268;</div><h2>No connection</h2><p style='color:#8d9bb0'>This page could not load. Check your internet and try again.</p><button onclick='AnshifyApp.retry()' style='background:#35d07f;color:#06251a;border:0;border-radius:10px;padding:14px 28px;font-size:16px;font-weight:bold'>Retry</button></div></body></html>";
@@ -93,7 +98,7 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             
             @Override
-            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null);  hideSplash(); }
+            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null);  v.evaluateJavascript(TTSJS, null); hideSplash(); }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { lastUrl = r.getUrl().toString(); v.loadDataWithBaseURL("https://offline.local/", OFFLINE, "text/html", "utf-8", null); } }
         });
         w.setWebChromeClient(new WebChromeClient() {
@@ -101,19 +106,63 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fc != null) fc.onReceiveValue(null);
                 fc = cb;
-                try { startActivityForResult(p.createIntent(), 77); }
-                catch (Exception e) { fc = null; return false; }
+                camUri = null;
+                try {
+                    Intent content = p.createIntent();
+                    boolean img = false;
+                    String[] ac = p.getAcceptTypes();
+                    if (ac != null) for (String a : ac) if (a != null && a.startsWith("image")) img = true;
+                    Intent cam = null;
+                    boolean camOk = (Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.CAMERA") == android.content.pm.PackageManager.PERMISSION_GRANTED);
+                    if (img && camOk) {
+                        try {
+                            ContentValues cv = new ContentValues();
+                            cv.put(MediaStore.Images.Media.DISPLAY_NAME, "IMG_" + System.currentTimeMillis() + ".jpg");
+                            cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                            camUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                            if (camUri != null) {
+                                cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                                cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+                                cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            }
+                        } catch (Exception e) { cam = null; camUri = null; }
+                    }
+                    Intent go;
+                    if (p.isCaptureEnabled() && cam != null) go = cam;
+                    else {
+                        go = Intent.createChooser(content, "Choose");
+                        if (cam != null) go.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    }
+                    startActivityForResult(go, 77);
+                }
+                catch (Exception e) {
+                    try { startActivityForResult(p.createIntent(), 77); }
+                    catch (Exception e2) { fc = null; return false; }
+                }
                 return true;
             }
             @Override
             public void onPermissionRequest(final PermissionRequest r) {
-                runOnUiThread(new Runnable() { public void run() { r.grant(r.getResources()); } });
+                runOnUiThread(new Runnable() { public void run() {
+                    java.util.ArrayList<String> need = new java.util.ArrayList<String>();
+                    for (String res : r.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) need.add("android.permission.CAMERA");
+                        else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) need.add("android.permission.RECORD_AUDIO");
+                    }
+                    java.util.ArrayList<String> miss = new java.util.ArrayList<String>();
+                    if (Build.VERSION.SDK_INT >= 23) for (String n : need) if (checkSelfPermission(n) != android.content.pm.PackageManager.PERMISSION_GRANTED) miss.add(n);
+                    if (miss.isEmpty()) { r.grant(r.getResources()); return; }
+                    if (pendingPR != null) pendingPR.deny();
+                    pendingPR = r;
+                    requestPermissions(miss.toArray(new String[0]), 3);
+                } });
             }
             @Override
             public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback cb) {
                 cb.invoke(o, true, false);
             }
         });
+        initTts();
         String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.ACCESS_FINE_LOCATION","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
         if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception e) {} }
@@ -159,7 +208,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int rq, int rs, Intent d) {
         super.onActivityResult(rq, rs, d);
-        if (rq == 77 && fc != null) { fc.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(rs, d)); fc = null; }
+        if (rq == 77 && fc != null) {
+            Uri[] res = null;
+            if (rs == RESULT_OK) {
+                boolean none = d == null || (d.getData() == null && d.getClipData() == null);
+                if (none && camUri != null) res = new Uri[]{camUri};
+                else res = WebChromeClient.FileChooserParams.parseResult(rs, d);
+                if (res != null && camUri != null && !(res.length == 1 && camUri.equals(res[0]))) { try { getContentResolver().delete(camUri, null, null); } catch (Exception e) {} }
+            } else if (camUri != null) { try { getContentResolver().delete(camUri, null, null); } catch (Exception e) {} }
+            fc.onReceiveValue(res); fc = null; camUri = null;
+        }
     }
 
     @Override
@@ -325,6 +383,8 @@ public class MainActivity extends Activity {
         } }); }
         @JavascriptInterface public void showErrors() { runOnUiThread(new Runnable() { public void run() { MainActivity.this.showErrors(); } }); }
         @JavascriptInterface public void haptic(String t) { doHaptic(t); }
+        @JavascriptInterface public void ttsSpeak(final String id, final String t, final String lang, final double rate, final double pitch) { runOnUiThread(new Runnable() { public void run() { speakNative(id, t, lang, rate, pitch); } }); }
+        @JavascriptInterface public void ttsStop() { runOnUiThread(new Runnable() { public void run() { try { if (tts != null) tts.stop(); } catch (Exception e) {} } }); }
         
         @JavascriptInterface public void vibratePattern(String s) { try { String[] a = s.split(","); long[] p = new long[a.length + 1]; for (int i = 0; i < a.length; i++) p[i + 1] = Math.max(0, Long.parseLong(a[i].trim())); buzz(p); } catch (Exception e) {} }
         @JavascriptInterface public void rumble(int ms, double strength) { doRumble(ms, strength); }
@@ -339,6 +399,59 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 
+    @Override
+    public void onRequestPermissionsResult(int rc, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(rc, perms, res);
+        if (rc == 3 && pendingPR != null) {
+            boolean ok = res.length > 0;
+            for (int g : res) if (g != android.content.pm.PackageManager.PERMISSION_GRANTED) ok = false;
+            if (ok) pendingPR.grant(pendingPR.getResources()); else pendingPR.deny();
+            pendingPR = null;
+        }
+    }
+    void ttsEvt(final String id, final String type, final String err) {
+        runOnUiThread(new Runnable() { public void run() { try { w.evaluateJavascript("window.__anshTTSEvt&&window.__anshTTSEvt('" + id + "','" + type + "','" + err + "')", null); } catch (Exception e) {} } });
+    }
+    void initTts() {
+        try {
+            tts = new android.speech.tts.TextToSpeech(this, new android.speech.tts.TextToSpeech.OnInitListener() {
+                public void onInit(int st) {
+                    ttsReady = (st == android.speech.tts.TextToSpeech.SUCCESS);
+                    if (!ttsReady || tts == null) return;
+                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                        public void onStart(String id) { if (id.endsWith("~0") || id.indexOf('~') < 0) ttsEvt(id.indexOf('~') > 0 ? id.substring(0, id.indexOf('~')) : id, "start", ""); }
+                        public void onDone(String id) { if (id.indexOf('~') < 0) ttsEvt(id, "end", ""); }
+                        public void onError(String id) { ttsEvt(id.indexOf('~') > 0 ? id.substring(0, id.indexOf('~')) : id, "error", "synthesis-failed"); }
+                    });
+                }
+            });
+        } catch (Exception e) {}
+    }
+    void speakNative(String id, String t, String lang, double rate, double pitch) {
+        if (tts == null || !ttsReady) { ttsEvt(id, "error", "synthesis-unavailable"); return; }
+        try {
+            if (lang != null && lang.length() > 0) {
+                java.util.Locale l = java.util.Locale.forLanguageTag(lang);
+                if (tts.isLanguageAvailable(l) >= 0) tts.setLanguage(l);
+            }
+            tts.setSpeechRate((float) rate);
+            tts.setPitch((float) pitch);
+            if (t == null || t.trim().length() == 0) { ttsEvt(id, "end", ""); return; }
+            java.util.ArrayList<String> parts = new java.util.ArrayList<String>();
+            int i = 0;
+            while (i < t.length()) {
+                int e = Math.min(t.length(), i + 3500);
+                if (e < t.length()) { int sp = t.lastIndexOf(' ', e); if (sp > i + 500) e = sp; }
+                parts.add(t.substring(i, e)); i = e;
+            }
+            for (int k = 0; k < parts.size(); k++) {
+                String uid = (k == parts.size() - 1) ? id : (id + "~" + k);
+                if (parts.size() > 1 && k == parts.size() - 1) uid = id;
+                tts.speak(parts.get(k), android.speech.tts.TextToSpeech.QUEUE_ADD, null, uid);
+            }
+        } catch (Exception e) { ttsEvt(id, "error", "synthesis-failed"); }
+    }
+    @Override protected void onDestroy() { try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception e) {} super.onDestroy(); }
     @Override protected void onPause() { super.onPause(); w.onPause(); }
     @Override protected void onResume() { super.onResume(); w.onResume();  }
 }
