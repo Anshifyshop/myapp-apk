@@ -1,4 +1,4 @@
-package com.store.myapp;
+package com.notess.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
                     String[] ac = p.getAcceptTypes();
                     if (ac != null) for (String a : ac) if (a != null && a.startsWith("image")) img = true;
                     Intent cam = null;
-                    boolean camOk = true;
+                    boolean camOk = (Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.CAMERA") == android.content.pm.PackageManager.PERMISSION_GRANTED);
                     if (img && camOk) {
                         try {
                             ContentValues cv = new ContentValues();
@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
             }
         });
         initTts();
-        String[] need = new String[]{"android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.POST_NOTIFICATIONS"};
+        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
         
         w.loadUrl("file:///android_asset/index.html");
