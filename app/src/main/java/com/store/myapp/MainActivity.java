@@ -1,4 +1,4 @@
-package com.notess.myapp;
+package com.store.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
                     String[] ac = p.getAcceptTypes();
                     if (ac != null) for (String a : ac) if (a != null && a.startsWith("image")) img = true;
                     Intent cam = null;
-                    boolean camOk = (Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.CAMERA") == android.content.pm.PackageManager.PERMISSION_GRANTED);
+                    boolean camOk = true;
                     if (img && camOk) {
                         try {
                             ContentValues cv = new ContentValues();
@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
             }
         });
         initTts();
-        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
+        String[] need = new String[]{"android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.POST_NOTIFICATIONS"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
         
         w.loadUrl("file:///android_asset/index.html");
@@ -186,10 +186,10 @@ public class MainActivity extends Activity {
     }
 
     void hideSplash() {
-        long d = Math.max(0, 0 - (SystemClock.uptimeMillis() - t0));
+        long d = Math.max(0, 1000 - (SystemClock.uptimeMillis() - t0));
         sp.postDelayed(new Runnable() {
             public void run() {
-                sp.animate().alpha(0f).setDuration(0).withEndAction(new Runnable() {
+                sp.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() {
                     public void run() { sp.setVisibility(View.GONE); }
                 });
             }
