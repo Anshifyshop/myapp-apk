@@ -1,4 +1,4 @@
-plugins { id 'com.android.application' }
+plugins { id 'com.android.application'; id 'com.google.gms.google-services' }
 android {
     namespace 'com.notess.myapp'
     compileSdk 34
@@ -6,7 +6,7 @@ android {
         applicationId 'com.notess.myapp'
         minSdk 21
         targetSdk 34
-        versionCode 6
+        versionCode 7
         versionName '1.0.4'
     }
     androidResources {
@@ -28,3 +28,4 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.0' }
