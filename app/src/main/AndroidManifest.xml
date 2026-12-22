@@ -2,10 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
-    <uses-permission android:name="android.permission.VIBRATE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
+    <uses-permission android:name="android.permission.VIBRATE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
         <intent><action android:name="android.speech.RecognitionService"/></intent>
@@ -16,7 +16,7 @@
         android:theme="@style/AppTheme" android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
-            android:screenOrientation="unspecified"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

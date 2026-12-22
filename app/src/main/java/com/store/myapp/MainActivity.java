@@ -186,10 +186,10 @@ public class MainActivity extends Activity {
     }
 
     void hideSplash() {
-        long d = Math.max(0, 1000 - (SystemClock.uptimeMillis() - t0));
+        long d = Math.max(0, 0 - (SystemClock.uptimeMillis() - t0));
         sp.postDelayed(new Runnable() {
             public void run() {
-                sp.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() {
+                sp.animate().alpha(0f).setDuration(0).withEndAction(new Runnable() {
                     public void run() { sp.setVisibility(View.GONE); }
                 });
             }
