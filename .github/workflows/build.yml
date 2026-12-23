@@ -51,12 +51,12 @@ jobs:
         run: |
           echo "=== app/build.gradle ==="; cat app/build.gradle
           echo "=== java/res files ==="; find app/src/main/java app/src/main/res -type f | sort
-      - run: gradle bundleRelease --parallel --build-cache
+      - run: gradle assembleRelease --parallel --build-cache
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.run_number }}
         run: |
-          cp app/build/outputs/bundle/release/app-release.aab app.aab
+          cp app/build/outputs/apk/release/app-release.apk app.apk
           for f in source.html source.zip; do [ -f "$RUNNER_TEMP/$f" ] && cp "$RUNNER_TEMP/$f" "$f"; done
-          gh release create "b$RUN" app.aab $(ls source.html source.zip 2>/dev/null) --title "AAB $RUN" --notes "Auto-built AAB"
+          gh release create "b$RUN" app.apk $(ls source.html source.zip 2>/dev/null) --title "APK $RUN" --notes "Auto-built APK"
