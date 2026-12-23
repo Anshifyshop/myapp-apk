@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             
             @Override
-            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null); pushToken(null); v.evaluateJavascript(TTSJS, null); hideSplash(); }
+            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null); pushToken(null); openChat(); v.evaluateJavascript(TTSJS, null); hideSplash(); }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { lastUrl = r.getUrl().toString(); v.loadDataWithBaseURL("https://offline.local/", OFFLINE, "text/html", "utf-8", null); } }
         });
         w.setWebChromeClient(new WebChromeClient() {
@@ -226,6 +226,14 @@ public class MainActivity extends Activity {
         long now = SystemClock.uptimeMillis(); if (now - lastBack < 2000) super.onBackPressed(); else { lastBack = now; Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show(); }
     }
 
+    void openChat() {
+        Intent i = getIntent();
+        String f = i == null ? null : i.getStringExtra("anshify_chat");
+        if (f == null || !f.matches("[A-Za-z0-9_-]{1,64}")) return;
+        i.removeExtra("anshify_chat");
+        w.evaluateJavascript("window.anshifyOpenChat&&window.anshifyOpenChat('" + f + "')", null);
+    }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); openChat(); }
     void toast(final String m) { runOnUiThread(new Runnable() { public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_SHORT).show(); } }); }
 
     void showNote(String title, String body) {

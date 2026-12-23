@@ -16,6 +16,7 @@ public class FcmService extends com.google.firebase.messaging.FirebaseMessagingS
 
     @Override
     public void onMessageReceived(com.google.firebase.messaging.RemoteMessage m) {
+        if ("1".equals(m.getData().get("chat"))) { Chat.incoming(this, m.getData()); return; }
         String title = m.getData().get("title");
         String body = m.getData().get("body");
         if (m.getNotification() != null) {
