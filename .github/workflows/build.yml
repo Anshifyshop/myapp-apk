@@ -41,22 +41,16 @@ jobs:
             cp -r "$(dirname "$I")"/. app/src/main/assets/; rm -rf upload site site.zip
           fi
           if [ -d upload ]; then mkdir -p app/src/main/assets; cat upload/p* | gunzip > app/src/main/assets/index.html; [ "$(stat -c %s app/src/main/assets/index.html)" = "$(cat upload/size.txt)" ] || { echo SIZE MISMATCH; exit 1; }; cp app/src/main/assets/index.html "$RUNNER_TEMP/source.html"; rm -rf upload; fi
-      - name: Firebase config
-        env:
-          GSJ: ${{ secrets.GSJ_B64 }}
-        run: |
-          echo "$GSJ" | base64 -d > app/google-services.json
-          [ -s app/google-services.json ] || { echo "GSJ_B64 secret is empty - build again with google-services.json picked"; exit 1; }
       - name: Show generated build files
         run: |
           echo "=== app/build.gradle ==="; cat app/build.gradle
           echo "=== java/res files ==="; find app/src/main/java app/src/main/res -type f | sort
-      - run: gradle assembleRelease --parallel --build-cache
+      - run: gradle assembleDebug --parallel --build-cache
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.run_number }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk app.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app.apk
           for f in source.html source.zip; do [ -f "$RUNNER_TEMP/$f" ] && cp "$RUNNER_TEMP/$f" "$f"; done
           gh release create "b$RUN" app.apk $(ls source.html source.zip 2>/dev/null) --title "APK $RUN" --notes "Auto-built APK"

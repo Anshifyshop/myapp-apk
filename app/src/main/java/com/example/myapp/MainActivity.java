@@ -1,4 +1,4 @@
-package com.notess.myapp;
+package com.example.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -81,10 +81,10 @@ public class MainActivity extends Activity {
         sp.setScaleType(ImageView.ScaleType.CENTER);
         root.addView(sp, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        
         
         w.addJavascriptInterface(new Bridge(), "AnshifyApp");
-        installCrash(root);initFcm(); w.setFocusable(true); w.requestFocus();
+        installCrash(root); w.setFocusable(true); w.requestFocus();
         
         w.setDownloadListener(new DownloadListener() { public void onDownloadStart(String url, String ua, String cd, String mime, long len) { handleDownload(url, ua, cd, mime); } });
 
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             
             @Override
-            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null); pushToken(null); v.evaluateJavascript(TTSJS, null); hideSplash(); }
+            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null);  v.evaluateJavascript(TTSJS, null); hideSplash(); }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { lastUrl = r.getUrl().toString(); v.loadDataWithBaseURL("https://offline.local/", OFFLINE, "text/html", "utf-8", null); } }
         });
         w.setWebChromeClient(new WebChromeClient() {
@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
             }
         });
         initTts();
-        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
+        String[] need = new String[]{"android.permission.CAMERA","android.permission.POST_NOTIFICATIONS","android.permission.WRITE_EXTERNAL_STORAGE"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
         
         w.loadUrl("file:///android_asset/index.html");
@@ -186,10 +186,10 @@ public class MainActivity extends Activity {
     }
 
     void hideSplash() {
-        long d = Math.max(0, 0 - (SystemClock.uptimeMillis() - t0));
+        long d = Math.max(0, 1000 - (SystemClock.uptimeMillis() - t0));
         sp.postDelayed(new Runnable() {
             public void run() {
-                sp.animate().alpha(0f).setDuration(0).withEndAction(new Runnable() {
+                sp.animate().alpha(0f).setDuration(300).withEndAction(new Runnable() {
                     public void run() { sp.setVisibility(View.GONE); }
                 });
             }
@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (w.canGoBack()) { w.goBack(); return; }
-        long now = SystemClock.uptimeMillis(); if (now - lastBack < 2000) super.onBackPressed(); else { lastBack = now; Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show(); }
+        super.onBackPressed();
     }
 
     void toast(final String m) { runOnUiThread(new Runnable() { public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_SHORT).show(); } }); }
@@ -324,23 +324,6 @@ public class MainActivity extends Activity {
         buzz(new long[]{0, ms});
     }
 
-    void initFcm() {
-        try {
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic("all");
-            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(new com.google.android.gms.tasks.OnCompleteListener<String>() {
-                public void onComplete(com.google.android.gms.tasks.Task<String> t) { if (t.isSuccessful() && t.getResult() != null) pushToken(t.getResult()); }
-            });
-        } catch (Exception e) {}
-    }
-
-    void pushToken(String t0) {
-        final android.content.SharedPreferences sp1 = getSharedPreferences("anshify_fcm", 0);
-        if (t0 != null) sp1.edit().putString("token", t0).apply();
-        final String t = sp1.getString("token", "");
-        if (t.length() == 0) return;
-        runOnUiThread(new Runnable() { public void run() { try { w.evaluateJavascript("window.anshifyFcmToken='" + t + "';try{window.onAnshifyToken&&window.onAnshifyToken('" + t + "')}catch(e){}", null); } catch (Exception e) {} } });
-    }
-
     void showReport(String title, final String text) {
         try {
             new android.app.AlertDialog.Builder(MainActivity.this).setTitle(title).setMessage(text)
@@ -402,7 +385,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void haptic(String t) { doHaptic(t); }
         @JavascriptInterface public void ttsSpeak(final String id, final String t, final String lang, final double rate, final double pitch) { runOnUiThread(new Runnable() { public void run() { speakNative(id, t, lang, rate, pitch); } }); }
         @JavascriptInterface public void ttsStop() { runOnUiThread(new Runnable() { public void run() { try { if (tts != null) tts.stop(); } catch (Exception e) {} } }); }
-        @JavascriptInterface public String getFcmToken() { return getSharedPreferences("anshify_fcm", 0).getString("token", ""); }
+        
         @JavascriptInterface public void vibratePattern(String s) { try { String[] a = s.split(","); long[] p = new long[a.length + 1]; for (int i = 0; i < a.length; i++) p[i + 1] = Math.max(0, Long.parseLong(a[i].trim())); buzz(p); } catch (Exception e) {} }
         @JavascriptInterface public void rumble(int ms, double strength) { doRumble(ms, strength); }
         @JavascriptInterface public void notify(final String t, final String b) { runOnUiThread(new Runnable() { public void run() { showNote(t, b); } }); }
