@@ -6,7 +6,10 @@
     <uses-permission android:name="android.permission.CAMERA" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:ignore="ProtectedPermissions,QueryAllPackagesPermission"/>
@@ -34,6 +37,6 @@
         </activity>
         <service android:name=".FcmService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter></service>
         <receiver android:name=".ChatReceiver" android:exported="false"/>
-        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="anshify_f9aea5ee"/>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="anshify_edca5503"/>
     </application>
 </manifest>

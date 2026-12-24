@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
             }
         });
         initTts();
-        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
+        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.ACCESS_FINE_LOCATION","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
         
         w.loadUrl("file:///android_asset/index.html");
@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
             Intent in = new Intent(this, MainActivity.class);
             in.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(this, 0, in, Build.VERSION.SDK_INT >= 23 ? (PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT) : PendingIntent.FLAG_UPDATE_CURRENT);
-            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify_f9aea5ee") : new Notification.Builder(this);
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify_edca5503") : new Notification.Builder(this);
             nb.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body).setAutoCancel(true).setContentIntent(pi);
             try { nb.setLargeIcon(BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher)); } catch (Exception e) {}
             if (Build.VERSION.SDK_INT < 26) nb.setSound(Snd.uri(this));

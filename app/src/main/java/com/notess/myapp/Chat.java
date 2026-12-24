@@ -60,7 +60,7 @@ public class Chat {
             JSONArray a = new JSONArray(prefs(c).getString("lines_" + from, "[]"));
             for (int i = 0; i < a.length(); i++) { org.json.JSONObject o = a.optJSONObject(i); last = o == null ? a.getString(i) : (o.optBoolean("me") ? "You: " : "") + o.optString("x"); box.addLine(last); }
         } catch (Exception e) {}
-        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "anshify_chat_f9aea5ee") : new Notification.Builder(c);
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "anshify_chat_edca5503") : new Notification.Builder(c);
         nb.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(name).setContentText(last).setStyle(box)
           .setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(quiet);
         if (Build.VERSION.SDK_INT >= 24) {
