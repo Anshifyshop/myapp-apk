@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         w = new WebView(this);
         root.addView(w, new FrameLayout.LayoutParams(-1, -1));
         sp = new ImageView(this);
-        sp.setBackgroundColor(Color.parseColor("#10151c"));
+        sp.setBackgroundColor(Color.parseColor("#ffffff"));
         sp.setImageResource(R.drawable.splash);
         sp.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(sp, new FrameLayout.LayoutParams(-1, -1));
@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
             }
         });
         initTts();
-        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.ACCESS_FINE_LOCATION","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
+        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
         
         w.loadUrl("file:///android_asset/index.html");
