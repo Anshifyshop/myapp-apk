@@ -25,17 +25,23 @@ public class ChatReceiver extends BroadcastReceiver {
             try {
                 if (act.startsWith("read.")) {
                     http("PUT", db + "/dmMeta/" + me + "/" + from + "/n.json", "0");
+                    seen(db, me, from);
                     Chat.clear(c, from);
                 } else if (typed != null && typed.toString().trim().length() > 0) {
                     String text = typed.toString().trim();
                     if (text.length() > 1000) text = text.substring(0, 1000);
-                    try { send(db, me, from, text, in.getStringExtra("push")); Chat.add(c, from, "You: " + text); }
-                    catch (Exception e) { Chat.add(c, from, "Not sent: " + text); }
+                    try { send(db, me, from, text, in.getStringExtra("push")); Chat.add(c, from, text, true); try { seen(db, me, from); } catch (Exception e) {} }
+                    catch (Exception e) { Chat.add(c, from, "Not sent: " + text, true); }
                     Chat.show(c, in, true);
                 }
             } catch (Exception e) {
             } finally { done.finish(); }
         } }).start();
+    }
+
+    static void seen(String db, String me, String to) throws Exception {
+        String pair = me.compareTo(to) < 0 ? me + "_" + to : to + "_" + me;
+        http("PUT", db + "/dm/" + pair + "/seen/" + me + ".json", "{\".sv\":\"timestamp\"}");
     }
 
     static void send(String db, String me, String to, String text, String push) throws Exception {

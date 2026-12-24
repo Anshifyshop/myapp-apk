@@ -78,13 +78,13 @@ public class MainActivity extends Activity {
         sp = new ImageView(this);
         sp.setBackgroundColor(Color.parseColor("#10151c"));
         sp.setImageResource(R.drawable.splash);
-        sp.setScaleType(ImageView.ScaleType.CENTER);
+        sp.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(sp, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         
         w.addJavascriptInterface(new Bridge(), "AnshifyApp");
-        installCrash(root);initFcm(); w.setFocusable(true); w.requestFocus();
+        installCrash(root);Snd.make(this); initFcm(); w.setFocusable(true); w.requestFocus();
         
         w.setDownloadListener(new DownloadListener() { public void onDownloadStart(String url, String ua, String cd, String mime, long len) { handleDownload(url, ua, cd, mime); } });
 
@@ -239,13 +239,14 @@ public class MainActivity extends Activity {
     void showNote(String title, String body) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("anshify", "Notifications", NotificationManager.IMPORTANCE_HIGH));
+            if (Build.VERSION.SDK_INT >= 26) Snd.make(getApplicationContext());
             Intent in = new Intent(this, MainActivity.class);
             in.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(this, 0, in, Build.VERSION.SDK_INT >= 23 ? (PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT) : PendingIntent.FLAG_UPDATE_CURRENT);
-            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify") : new Notification.Builder(this);
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify_f9aea5ee") : new Notification.Builder(this);
             nb.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body).setAutoCancel(true).setContentIntent(pi);
             try { nb.setLargeIcon(BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher)); } catch (Exception e) {}
+            if (Build.VERSION.SDK_INT < 26) nb.setSound(Snd.uri(this));
             if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_HIGH);
             nm.notify((int) (System.currentTimeMillis() % 100000000), nb.build());
         } catch (Exception e) {}

@@ -18,15 +18,15 @@ public class Chat {
         x.putExtra("from", from); x.putExtra("me", me); x.putExtra("db", db);
         x.putExtra("push", d.get("push"));
         x.putExtra("name", d.get("name") == null ? "New message" : d.get("name"));
-        add(c, from, d.get("body") == null ? "New message" : d.get("body"));
+        add(c, from, d.get("body") == null ? "New message" : d.get("body"), false);
         show(c, x, false);
     }
 
-    static void add(Context c, String from, String line) {
+    static void add(Context c, String from, String line, boolean mine) {
         try {
             JSONArray old = new JSONArray(prefs(c).getString("lines_" + from, "[]")), now = new JSONArray();
-            for (int i = Math.max(0, old.length() - 5); i < old.length(); i++) now.put(old.getString(i));
-            now.put(line);
+            for (int i = Math.max(0, old.length() - 5); i < old.length(); i++) now.put(old.get(i));
+            now.put(new org.json.JSONObject().put("x", line).put("w", System.currentTimeMillis()).put("me", mine));
             prefs(c).edit().putString("lines_" + from, now.toString()).apply();
         } catch (Exception e) {}
     }
@@ -48,7 +48,7 @@ public class Chat {
     static void show(Context c, Intent x, boolean quiet) {
         String from = x.getStringExtra("from"), name = x.getStringExtra("name");
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("anshify_chat", "Chat messages", NotificationManager.IMPORTANCE_HIGH));
+        if (Build.VERSION.SDK_INT >= 26) Snd.make(c);
         Intent open = new Intent(c, MainActivity.class);
         open.setAction("chat." + from);
         open.putExtra("anshify_chat", from);
@@ -58,12 +58,25 @@ public class Chat {
         String last = "";
         try {
             JSONArray a = new JSONArray(prefs(c).getString("lines_" + from, "[]"));
-            for (int i = 0; i < a.length(); i++) { last = a.getString(i); box.addLine(last); }
+            for (int i = 0; i < a.length(); i++) { org.json.JSONObject o = a.optJSONObject(i); last = o == null ? a.getString(i) : (o.optBoolean("me") ? "You: " : "") + o.optString("x"); box.addLine(last); }
         } catch (Exception e) {}
-        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "anshify_chat") : new Notification.Builder(c);
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "anshify_chat_f9aea5ee") : new Notification.Builder(c);
         nb.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(name).setContentText(last).setStyle(box)
           .setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(quiet);
-        if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_HIGH);
+        if (Build.VERSION.SDK_INT >= 24) {
+            Notification.MessagingStyle talk = new Notification.MessagingStyle("You");
+            try {
+                JSONArray a = new JSONArray(prefs(c).getString("lines_" + from, "[]"));
+                for (int i = 0; i < a.length(); i++) {
+                    org.json.JSONObject o = a.optJSONObject(i);
+                    if (o == null) talk.addMessage(a.getString(i), System.currentTimeMillis(), name);
+                    else talk.addMessage(o.optString("x"), o.optLong("w"), o.optBoolean("me") ? null : name);
+                }
+            } catch (Exception e) {}
+            nb.setStyle(talk);
+        }
+        if (Build.VERSION.SDK_INT < 26) nb.setSound(Snd.uri(c));
+            if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_HIGH);
         if (Build.VERSION.SDK_INT >= 24) {
             RemoteInput ri = new RemoteInput.Builder("reply").setLabel("Message").build();
             nb.addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_send, "Reply", action(c, x, "reply", 1, true)).addRemoteInput(ri).build());

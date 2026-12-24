@@ -26,12 +26,13 @@ public class FcmService extends com.google.firebase.messaging.FirebaseMessagingS
         if (title == null && body == null) return;
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("anshify", "Notifications", NotificationManager.IMPORTANCE_HIGH));
+            if (Build.VERSION.SDK_INT >= 26) Snd.make(getApplicationContext());
             Intent in = new Intent(this, MainActivity.class);
             in.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(this, 0, in, Build.VERSION.SDK_INT >= 23 ? (PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT) : PendingIntent.FLAG_UPDATE_CURRENT);
-            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify") : new Notification.Builder(this);
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify_f9aea5ee") : new Notification.Builder(this);
             nb.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title == null ? "" : title).setContentText(body == null ? "" : body).setAutoCancel(true).setContentIntent(pi);
+            if (Build.VERSION.SDK_INT < 26) nb.setSound(Snd.uri(this));
             if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_HIGH);
             nm.notify((int) (System.currentTimeMillis() % 100000000), nb.build());
         } catch (Exception e) {}
