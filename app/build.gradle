@@ -6,7 +6,7 @@ android {
         applicationId 'com.notess.myapp'
         minSdk 21
         targetSdk 34
-        versionCode 17
+        versionCode 18
         versionName '1.0.6'
     }
     androidResources {
@@ -28,4 +28,4 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.0' }
+dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.0'; implementation 'com.google.android.gms:play-services-auth:21.2.0' }

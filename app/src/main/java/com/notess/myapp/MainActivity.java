@@ -205,9 +205,13 @@ public class MainActivity extends Activity {
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
+    void googleDone(String token, String err) { w.evaluateJavascript("window.anshifyGoogle&&window.anshifyGoogle(" + org.json.JSONObject.quote(token) + "," + org.json.JSONObject.quote(err) + ")", null); }
+    String sha1() { try { byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(getPackageManager().getPackageInfo(getPackageName(), 64).signatures[0].toByteArray()); StringBuilder s = new StringBuilder(); for (byte x : h) s.append(String.format("%02X:", x & 255)); return s.substring(0, s.length() - 1); } catch (Exception e) { return "unknown"; } }
     @Override
     protected void onActivityResult(int rq, int rs, Intent d) {
         super.onActivityResult(rq, rs, d);
+        if (rq == 9101) { try { googleDone(com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(d).getResult(com.google.android.gms.common.api.ApiException.class).getIdToken(), ""); }
+            catch (com.google.android.gms.common.api.ApiException e) { googleDone("", e.getStatusCode() == 10 ? "Add this SHA-1 in Firebase for " + getPackageName() + ": " + sha1() : "Google login failed (" + e.getStatusCode() + ")."); } }
         if (rq == 77 && fc != null) {
             Uri[] res = null;
             if (rs == RESULT_OK) {
@@ -422,6 +426,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keepAwake(final boolean on) { runOnUiThread(new Runnable() { public void run() { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
         @JavascriptInterface public void saveData(String name, String dataUrl) { saveDataUrl(name, dataUrl); }
         @JavascriptInterface public void retry() { runOnUiThread(new Runnable() { public void run() { if (lastUrl.length() > 0) w.loadUrl(lastUrl); else w.reload(); } }); }
+        @JavascriptInterface public void googleSignIn(final String cid) { runOnUiThread(new Runnable() { public void run() { try {
+            final com.google.android.gms.auth.api.signin.GoogleSignInClient gc = com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(MainActivity.this, new com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN).requestIdToken(cid).requestEmail().build());
+            gc.signOut().addOnCompleteListener(new com.google.android.gms.tasks.OnCompleteListener<Void>() { public void onComplete(com.google.android.gms.tasks.Task<Void> t) { startActivityForResult(gc.getSignInIntent(), 9101); } });
+        } catch (Exception e) { googleDone("", "Google login is not available on this phone."); } } }); }
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 
