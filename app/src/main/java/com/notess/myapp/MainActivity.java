@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         sp = new ImageView(this);
         sp.setBackgroundColor(Color.parseColor("#ffffff"));
         sp.setImageResource(R.drawable.splash);
-        sp.setScaleType(ImageView.ScaleType.CENTER);
+        sp.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(sp, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
