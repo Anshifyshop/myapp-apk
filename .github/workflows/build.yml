@@ -41,6 +41,12 @@ jobs:
             cp -r "$(dirname "$I")"/. app/src/main/assets/; rm -rf upload site site.zip
           fi
           if [ -d upload ]; then mkdir -p app/src/main/assets; cat upload/p* | gunzip > app/src/main/assets/index.html; [ "$(stat -c %s app/src/main/assets/index.html)" = "$(cat upload/size.txt)" ] || { echo SIZE MISMATCH; exit 1; }; cp app/src/main/assets/index.html "$RUNNER_TEMP/source.html"; rm -rf upload; fi
+      - name: Firebase config
+        env:
+          GSJ: ${{ secrets.GSJ_B64 }}
+        run: |
+          echo "$GSJ" | base64 -d > app/google-services.json
+          [ -s app/google-services.json ] || { echo "GSJ_B64 secret is empty - build again with google-services.json picked"; exit 1; }
       - name: Show generated build files
         run: |
           echo "=== app/build.gradle ==="; cat app/build.gradle

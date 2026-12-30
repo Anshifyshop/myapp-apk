@@ -1,4 +1,4 @@
-package com.view.myapp;
+package com.notess.myapp;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -78,13 +78,13 @@ public class MainActivity extends Activity {
         sp = new ImageView(this);
         sp.setBackgroundColor(Color.parseColor("#ffffff"));
         sp.setImageResource(R.drawable.splash);
-        sp.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        sp.setScaleType(ImageView.ScaleType.CENTER);
         root.addView(sp, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         
         w.addJavascriptInterface(new Bridge(), "AnshifyApp");
-        installCrash(root); w.setFocusable(true); w.requestFocus();
+        installCrash(root);Snd.make(this); initFcm(); w.setFocusable(true); w.requestFocus();
         
         w.setDownloadListener(new DownloadListener() { public void onDownloadStart(String url, String ua, String cd, String mime, long len) { handleDownload(url, ua, cd, mime); } });
 
@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient() {
             
             @Override
-            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null);  v.evaluateJavascript(TTSJS, null); hideSplash(); }
+            public void onPageFinished(WebView v, String u) {  v.evaluateJavascript(POLY, null); v.evaluateJavascript(ERRJS, null); v.evaluateJavascript(HAPJS, null); pushToken(null); openChat(); v.evaluateJavascript(TTSJS, null); hideSplash(); }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) { lastUrl = r.getUrl().toString(); v.loadDataWithBaseURL("https://offline.local/", OFFLINE, "text/html", "utf-8", null); } }
         });
         w.setWebChromeClient(new WebChromeClient() {
@@ -108,12 +108,39 @@ public class MainActivity extends Activity {
                 fc = cb;
                 camUri = null;
                 try {
+                    String[] types = p.getAcceptTypes();
+                    boolean onlyMedia = types != null && types.length > 0, wantImg = false, wantVid = false;
+                    if (types != null) for (String a : types) {
+                        if (a != null && a.startsWith("image/")) wantImg = true;
+                        else if (a != null && a.startsWith("video/")) wantVid = true;
+                        else onlyMedia = false;
+                    }
+                    // photos and videos: open the gallery straight away (no storage permission needed)
+                    if (onlyMedia && !p.isCaptureEnabled()) {
+                        try {
+                            boolean many = p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                            String type = wantImg && wantVid ? "*/*" : wantVid ? "video/*" : "image/*";
+                            Intent g;
+                            if (Build.VERSION.SDK_INT >= 33) {
+                                g = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                                if (!(wantImg && wantVid)) g.setType(type);
+                                if (many) g.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(MediaStore.getPickImagesMaxLimit(), 50));
+                            } else {
+                                g = new Intent(Intent.ACTION_PICK, wantVid && !wantImg ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                                g.setType(type);
+                                if (wantImg && wantVid) g.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                                if (many) g.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                            }
+                            startActivityForResult(g, 77);
+                            return true;
+                        } catch (Exception e) {}
+                    }
                     Intent content = p.createIntent();
                     boolean img = false;
                     String[] ac = p.getAcceptTypes();
                     if (ac != null) for (String a : ac) if (a != null && a.startsWith("image")) img = true;
                     Intent cam = null;
-                    boolean camOk = true;
+                    boolean camOk = (Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.CAMERA") == android.content.pm.PackageManager.PERMISSION_GRANTED);
                     if (img && camOk) {
                         try {
                             ContentValues cv = new ContentValues();
@@ -163,9 +190,9 @@ public class MainActivity extends Activity {
             }
         });
         initTts();
-        String[] need = new String[]{"android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO","android.permission.POST_NOTIFICATIONS"};
+        String[] need = new String[]{"android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.ACCESS_FINE_LOCATION","android.permission.POST_NOTIFICATIONS","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_MEDIA_IMAGES","android.permission.READ_MEDIA_VIDEO","android.permission.READ_MEDIA_AUDIO"};
         if (need.length > 0 && Build.VERSION.SDK_INT >= 23) requestPermissions(need, 1);
-        if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) { try { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception e) {} }
+        
         w.loadUrl("file:///android_asset/index.html");
     }
 
@@ -205,14 +232,22 @@ public class MainActivity extends Activity {
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
+    void googleDone(String token, String err) { w.evaluateJavascript("window.anshifyGoogle&&window.anshifyGoogle(" + org.json.JSONObject.quote(token) + "," + org.json.JSONObject.quote(err) + ")", null); }
+    String sha1() { try { byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(getPackageManager().getPackageInfo(getPackageName(), 64).signatures[0].toByteArray()); StringBuilder s = new StringBuilder(); for (byte x : h) s.append(String.format("%02X:", x & 255)); return s.substring(0, s.length() - 1); } catch (Exception e) { return "unknown"; } }
     @Override
     protected void onActivityResult(int rq, int rs, Intent d) {
         super.onActivityResult(rq, rs, d);
+        if (rq == 9101) { try { googleDone(com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(d).getResult(com.google.android.gms.common.api.ApiException.class).getIdToken(), ""); }
+            catch (com.google.android.gms.common.api.ApiException e) { googleDone("", e.getStatusCode() == 10 ? "Add this SHA-1 in Firebase for " + getPackageName() + ": " + sha1() : "Google login failed (" + e.getStatusCode() + ")."); } }
         if (rq == 77 && fc != null) {
             Uri[] res = null;
             if (rs == RESULT_OK) {
                 boolean none = d == null || (d.getData() == null && d.getClipData() == null);
                 if (none && camUri != null) res = new Uri[]{camUri};
+                else if (d != null && d.getClipData() != null) {
+                    res = new Uri[d.getClipData().getItemCount()];
+                    for (int k = 0; k < res.length; k++) res[k] = d.getClipData().getItemAt(k).getUri();
+                }
                 else res = WebChromeClient.FileChooserParams.parseResult(rs, d);
                 if (res != null && camUri != null && !(res.length == 1 && camUri.equals(res[0]))) { try { getContentResolver().delete(camUri, null, null); } catch (Exception e) {} }
             } else if (camUri != null) { try { getContentResolver().delete(camUri, null, null); } catch (Exception e) {} }
@@ -226,18 +261,27 @@ public class MainActivity extends Activity {
         long now = SystemClock.uptimeMillis(); if (now - lastBack < 2000) super.onBackPressed(); else { lastBack = now; Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show(); }
     }
 
+    void openChat() {
+        Intent i = getIntent();
+        String f = i == null ? null : i.getStringExtra("anshify_chat");
+        if (f == null || !f.matches("[A-Za-z0-9_-]{1,64}")) return;
+        i.removeExtra("anshify_chat");
+        w.evaluateJavascript("window.anshifyOpenChat&&window.anshifyOpenChat('" + f + "')", null);
+    }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); openChat(); }
     void toast(final String m) { runOnUiThread(new Runnable() { public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_SHORT).show(); } }); }
 
     void showNote(String title, String body) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("anshify", "Notifications", NotificationManager.IMPORTANCE_HIGH));
+            if (Build.VERSION.SDK_INT >= 26) Snd.make(getApplicationContext());
             Intent in = new Intent(this, MainActivity.class);
             in.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(this, 0, in, Build.VERSION.SDK_INT >= 23 ? (PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT) : PendingIntent.FLAG_UPDATE_CURRENT);
-            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify") : new Notification.Builder(this);
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "anshify_edca5503") : new Notification.Builder(this);
             nb.setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(title).setContentText(body).setAutoCancel(true).setContentIntent(pi);
             try { nb.setLargeIcon(BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher)); } catch (Exception e) {}
+            if (Build.VERSION.SDK_INT < 26) nb.setSound(Snd.uri(this));
             if (Build.VERSION.SDK_INT < 26) nb.setPriority(Notification.PRIORITY_HIGH);
             nm.notify((int) (System.currentTimeMillis() % 100000000), nb.build());
         } catch (Exception e) {}
@@ -260,6 +304,45 @@ public class MainActivity extends Activity {
                 o.write(data); o.close();
             }
             toast("Saved to Downloads: " + name);
+        } catch (Exception e) { toast("Could not save file"); }
+    }
+
+    File partFile; OutputStream partOut; String partName, partMime;
+
+    void beginSave(String name, String mime) {
+        try {
+            partName = name.replaceAll("[^A-Za-z0-9._-]", "_"); partMime = mime;
+            partFile = new File(getCacheDir(), "save.part");
+            partOut = new FileOutputStream(partFile);
+        } catch (Exception e) { partOut = null; toast("Could not save file"); }
+    }
+
+    void chunkSave(String b64) {
+        try { if (partOut != null) partOut.write(Base64.decode(b64, Base64.DEFAULT)); }
+        catch (Exception e) { partOut = null; toast("Could not save file (storage full?)"); }
+    }
+
+    void endSave() {
+        if (partOut == null) return;
+        try {
+            partOut.close(); partOut = null;
+            java.io.InputStream in = new java.io.FileInputStream(partFile);
+            OutputStream o;
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Downloads.DISPLAY_NAME, partName);
+                cv.put(MediaStore.Downloads.MIME_TYPE, partMime);
+                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                o = getContentResolver().openOutputStream(getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv));
+            } else {
+                File d = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                d.mkdirs();
+                o = new FileOutputStream(new File(d, partName));
+            }
+            byte[] buf = new byte[65536]; int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            o.close(); in.close(); partFile.delete();
+            toast("Saved to Downloads: " + partName);
         } catch (Exception e) { toast("Could not save file"); }
     }
 
@@ -324,6 +407,23 @@ public class MainActivity extends Activity {
         buzz(new long[]{0, ms});
     }
 
+    void initFcm() {
+        try {
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic("all");
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(new com.google.android.gms.tasks.OnCompleteListener<String>() {
+                public void onComplete(com.google.android.gms.tasks.Task<String> t) { if (t.isSuccessful() && t.getResult() != null) pushToken(t.getResult()); }
+            });
+        } catch (Exception e) {}
+    }
+
+    void pushToken(String t0) {
+        final android.content.SharedPreferences sp1 = getSharedPreferences("anshify_fcm", 0);
+        if (t0 != null) sp1.edit().putString("token", t0).apply();
+        final String t = sp1.getString("token", "");
+        if (t.length() == 0) return;
+        runOnUiThread(new Runnable() { public void run() { try { w.evaluateJavascript("window.anshifyFcmToken='" + t + "';try{window.onAnshifyToken&&window.onAnshifyToken('" + t + "')}catch(e){}", null); } catch (Exception e) {} } });
+    }
+
     void showReport(String title, final String text) {
         try {
             new android.app.AlertDialog.Builder(MainActivity.this).setTitle(title).setMessage(text)
@@ -385,7 +485,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void haptic(String t) { doHaptic(t); }
         @JavascriptInterface public void ttsSpeak(final String id, final String t, final String lang, final double rate, final double pitch) { runOnUiThread(new Runnable() { public void run() { speakNative(id, t, lang, rate, pitch); } }); }
         @JavascriptInterface public void ttsStop() { runOnUiThread(new Runnable() { public void run() { try { if (tts != null) tts.stop(); } catch (Exception e) {} } }); }
-        
+        @JavascriptInterface public String getFcmToken() { return getSharedPreferences("anshify_fcm", 0).getString("token", ""); }
         @JavascriptInterface public void vibratePattern(String s) { try { String[] a = s.split(","); long[] p = new long[a.length + 1]; for (int i = 0; i < a.length; i++) p[i + 1] = Math.max(0, Long.parseLong(a[i].trim())); buzz(p); } catch (Exception e) {} }
         @JavascriptInterface public void rumble(int ms, double strength) { doRumble(ms, strength); }
         @JavascriptInterface public void notify(final String t, final String b) { runOnUiThread(new Runnable() { public void run() { showNote(t, b); } }); }
@@ -396,7 +496,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setSecure(final boolean on) { runOnUiThread(new Runnable() { public void run() { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); } }); }
         @JavascriptInterface public void keepAwake(final boolean on) { runOnUiThread(new Runnable() { public void run() { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
         @JavascriptInterface public void saveData(String name, String dataUrl) { saveDataUrl(name, dataUrl); }
+        @JavascriptInterface public void saveBegin(String name, String mime) { beginSave(name, mime); }
+        @JavascriptInterface public void saveChunk(String b64) { chunkSave(b64); }
+        @JavascriptInterface public void saveEnd() { endSave(); }
         @JavascriptInterface public void retry() { runOnUiThread(new Runnable() { public void run() { if (lastUrl.length() > 0) w.loadUrl(lastUrl); else w.reload(); } }); }
+        @JavascriptInterface public void googleSignIn(final String cid) { runOnUiThread(new Runnable() { public void run() { try {
+            final com.google.android.gms.auth.api.signin.GoogleSignInClient gc = com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(MainActivity.this, new com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN).requestIdToken(cid).requestEmail().build());
+            gc.signOut().addOnCompleteListener(new com.google.android.gms.tasks.OnCompleteListener<Void>() { public void onComplete(com.google.android.gms.tasks.Task<Void> t) { startActivityForResult(gc.getSignInIntent(), 9101); } });
+        } catch (Exception e) { googleDone("", "Google login is not available on this phone."); } } }); }
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 
